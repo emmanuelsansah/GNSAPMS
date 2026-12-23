@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and assigned RBAC role scope.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "super_admin",
+            "minister",
+            "ges_hq",
+            "regional_director",
+            "district_director",
+            "headteacher",
+            "class_teacher",
+            "subject_teacher",
+            "parent",
+            "student",
+            "pending_user"
+          ]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended", "pending"] },
+        "regionId": { "type": "string", "maxLength": 64 },
+        "districtId": { "type": "string", "maxLength": 64 },
+        "schoolId": { "type": "string", "maxLength": 64 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "Region": {
+      "title": "Region",
+      "description": "One of Ghana's 16 administrative regions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 12 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "capital": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "directorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "name", "capital", "createdAt"]
+    },
+    "District": {
+      "title": "District",
+      "description": "District, Municipal, or Metropolitan Education Directorate within a region.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["Metropolitan", "Municipal", "District"] },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "regionId", "code", "name", "type", "createdAt"]
+    },
+    "School": {
+      "title": "School",
+      "description": "Registered pre-tertiary school record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "ownership": { "type": "string", "enum": ["Public", "Private", "Mission", "Other"] },
+        "level": { "type": "string", "enum": ["KG Only", "Primary Only", "JHS Only", "KG & Primary", "Primary & JHS", "KG, Primary & JHS"] },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "town": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 240 },
+        "gpsLocation": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "headteacherName": { "type": "string", "maxLength": 120 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "registrationInfo": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["Pending", "Under Review", "Approved", "Rejected", "Suspended"] },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolCode", "name", "ownership", "level", "regionId", "districtId", "town", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AcademicYear": {
+      "title": "AcademicYear",
+      "description": "Academic year definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "label": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "isCurrent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "label", "startDate", "endDate", "isCurrent", "createdAt"]
+    },
+    "Term": {
+      "title": "Term",
+      "description": "Academic term within an academic year.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "academicYearId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "number": { "type": "integer" },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "reopeningDate": { "type": "string", "maxLength": 20 },
+        "isCurrent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "academicYearId", "name", "number", "isCurrent", "createdAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Class level and stream within a school.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "level": { "type": "string", "maxLength": 32 },
+        "stream": { "type": "string", "maxLength": 12 },
+        "stage": { "type": "string", "enum": ["KG", "Primary", "JHS"] },
+        "academicYearId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classTeacherId": { "type": "string", "maxLength": 64 },
+        "capacity": { "type": "integer" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "regionId", "districtId", "name", "level", "stage", "academicYearId", "createdAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Curriculum subject configured for a school.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "stage": { "type": "string", "enum": ["KG", "Primary", "JHS"] },
+        "assessmentMethod": { "type": "string", "enum": ["numeric", "competency", "practical", "oral"] },
+        "active": { "type": "boolean" },
+        "isCore": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "regionId", "districtId", "code", "name", "stage", "assessmentMethod", "active", "createdAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Registered teacher record for a school.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "staffId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "gender": { "type": "string", "enum": ["Male", "Female"] },
+        "roleType": { "type": "string", "enum": ["class_teacher", "subject_teacher", "headteacher"] },
+        "qualification": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Active", "On Leave", "Transferred", "Inactive"] },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "regionId", "districtId", "staffId", "fullName", "gender", "roleType", "status", "createdAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student enrollment record with restricted PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "admissionNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "gender": { "type": "string", "enum": ["Male", "Female"] },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "academicYearId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "guardianPhone": { "type": "string", "maxLength": 40 },
+        "guardianEmail": { "type": "string", "maxLength": 160 },
+        "emergencyContact": { "type": "string", "maxLength": 60 },
+        "admissionDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Active", "Transferred", "Withdrawn", "Graduated"] },
+        "linkedParentUid": { "type": "string", "maxLength": 128 },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "admissionNumber", "fullName", "gender", "regionId", "districtId", "schoolId", "classId", "academicYearId", "status", "createdAt", "updatedAt"]
+    },
+    "MarkEntry": {
+      "title": "MarkEntry",
+      "description": "Student subject assessment score with approval workflow.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "academicYearId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "termId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classScore": { "type": "number" },
+        "examScore": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "grade": { "type": "string", "maxLength": 16 },
+        "remark": { "type": "string", "maxLength": 200 },
+        "competencyRating": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["draft", "submitted", "under_review", "approved", "locked"] },
+        "enteredBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "approvedBy": { "type": "string", "maxLength": 128 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "regionId", "districtId", "academicYearId", "termId", "classId", "subjectId", "studentId", "status", "enteredBy", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance status for a student.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "academicYearId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "termId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 12 },
+        "status": { "type": "string", "enum": ["present", "absent", "late", "excused"] },
+        "recordedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "regionId", "districtId", "academicYearId", "termId", "classId", "studentId", "date", "status", "recordedBy", "createdAt"]
+    },
+    "ReportCard": {
+      "title": "ReportCard",
+      "description": "Official generated pupil report card snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "refCode": { "type": "string", "minLength": 6, "maxLength": 48 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "districtId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "academicYearId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "termId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["draft", "approved", "published"] },
+        "version": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "refCode", "schoolId", "regionId", "districtId", "academicYearId", "termId", "classId", "studentId", "status", "version", "createdAt", "updatedAt"]
+    },
+    "ReportVerification": {
+      "title": "ReportVerification",
+      "description": "Privacy-safe public verification summary keyed by report reference code.",
+      "type": "object",
+      "properties": {
+        "refCode": { "type": "string", "minLength": 6, "maxLength": 48 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "maskedInitials": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "academicYearLabel": { "type": "string", "maxLength": 32 },
+        "termName": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["draft", "approved", "published", "revoked"] },
+        "checksum": { "type": "string", "maxLength": 64 },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["refCode", "schoolId", "schoolName", "maskedInitials", "academicYearLabel", "termName", "status", "issuedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only system audit event record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorRole", "action", "entityType", "summary", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Configurable institutional branding, disclaimer, and notification integration settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "systemName": { "type": "string", "maxLength": 160 },
+        "shortName": { "type": "string", "maxLength": 24 },
+        "demoLabelEnabled": { "type": "boolean" },
+        "footerText": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "systemName", "shortName", "demoLabelEnabled", "footerText", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User accounts and RBAC scope" },
+    "/regions/{regionId}": { "schema": { "$ref": "#/entities/Region" }, "description": "16 Ghanaian administrative regions" },
+    "/districts/{districtId}": { "schema": { "$ref": "#/entities/District" }, "description": "District, Municipal, and Metropolitan directorates" },
+    "/academicYears/{yearId}": { "schema": { "$ref": "#/entities/AcademicYear" }, "description": "Academic years" },
+    "/terms/{termId}": { "schema": { "$ref": "#/entities/Term" }, "description": "Academic terms" },
+    "/schools/{schoolId}": { "schema": { "$ref": "#/entities/School" }, "description": "Registered schools" },
+    "/classes/{classId}": { "schema": { "$ref": "#/entities/SchoolClass" }, "description": "School classes and streams" },
+    "/subjects/{subjectId}": { "schema": { "$ref": "#/entities/Subject" }, "description": "Curriculum subjects" },
+    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Teacher records" },
+    "/students/{studentId}": { "schema": { "$ref": "#/entities/Student" }, "description": "Student records" },
+    "/teacherAssignments/{assignmentId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Teacher class and subject assignments" },
+    "/assessmentConfigs/{configId}": { "schema": { "$ref": "#/entities/SystemSettings" }, "description": "Assessment weightings, grading scales, and ranking configs" },
+    "/marks/{markId}": { "schema": { "$ref": "#/entities/MarkEntry" }, "description": "Subject mark entries" },
+    "/attendance/{attendanceId}": { "schema": { "$ref": "#/entities/AttendanceRecord" }, "description": "Student daily attendance" },
+    "/reportCards/{reportId}": { "schema": { "$ref": "#/entities/ReportCard" }, "description": "Generated student report cards" },
+    "/reportVerifications/{refCode}": { "schema": { "$ref": "#/entities/ReportVerification" }, "description": "Public report verification codes" },
+    "/promotions/{promotionId}": { "schema": { "$ref": "#/entities/ReportCard" }, "description": "Student promotion decisions" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "In-app notifications" },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "School and national announcements" },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable append-only audit logs" },
+    "/parentLinks/{linkId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Parent-to-student verification requests" },
+    "/systemSettings/{settingId}": { "schema": { "$ref": "#/entities/SystemSettings" }, "description": "Institutional branding and system settings" }
+  }
+}

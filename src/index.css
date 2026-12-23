@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-gh-navy: #0b1e3d;
+  --color-gh-navy-light: #152e59;
+  --color-gh-green: #006b3f;
+  --color-gh-green-dark: #005230;
+  --color-gh-gold: #d4a000;
+  --color-gh-gold-bright: #fcd116;
+  --color-gh-red: #ce1126;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #f8fafc;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Tricolor Ghanaian institutional top hairline */
+.ghana-tricolor-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #ce1126 0%, #ce1126 33.333%, #fcd116 33.333%, #fcd116 66.666%, #006b3f 66.666%, #006b3f 100%);
+}
+
+/* Print rules for A4 official report card generation */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .report-card-a4 {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .report-card-a4:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

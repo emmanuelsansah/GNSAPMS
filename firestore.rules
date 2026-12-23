@@ -1,0 +1,835 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'emmanuelsansah020@gmail.com';
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function myRole() {
+      return isBootstrapAdmin() ? 'super_admin' : (hasUserDoc() ? myUser().role : 'none');
+    }
+
+    function isActiveUser() {
+      return isBootstrapAdmin() || (hasUserDoc() && myUser().status == 'active');
+    }
+
+    function isSuperAdmin() {
+      return isVerified() && (isBootstrapAdmin() || (hasUserDoc() && myUser().role == 'super_admin' && myUser().status == 'active'));
+    }
+
+    function isNationalRole() {
+      return isVerified() && isActiveUser() && (myRole() in ['super_admin', 'minister', 'ges_hq']);
+    }
+
+    function isRegionalFor(regionId) {
+      return isVerified() && isActiveUser() && myRole() == 'regional_director' && ('regionId' in myUser()) && myUser().regionId == regionId;
+    }
+
+    function isDistrictFor(districtId) {
+      return isVerified() && isActiveUser() && myRole() == 'district_director' && ('districtId' in myUser()) && myUser().districtId == districtId;
+    }
+
+    function isSchoolStaffFor(schoolId) {
+      return isVerified() && isActiveUser() && (myRole() in ['headteacher', 'class_teacher', 'subject_teacher']) && ('schoolId' in myUser()) && myUser().schoolId == schoolId;
+    }
+
+    function isHeadteacherFor(schoolId) {
+      return isVerified() && isActiveUser() && myRole() == 'headteacher' && ('schoolId' in myUser()) && myUser().schoolId == schoolId;
+    }
+
+    function canReadScope(schoolId, regionId, districtId) {
+      return isNationalRole() || isRegionalFor(regionId) || isDistrictFor(districtId) || isSchoolStaffFor(schoolId);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'role', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'fullName', 'role', 'status', 'regionId', 'districtId', 'schoolId', 'phone', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidStr(data.email, 3, 200) &&
+        isValidStr(data.fullName, 1, 120) &&
+        data.role in ['super_admin', 'minister', 'ges_hq', 'regional_director', 'district_director', 'headteacher', 'class_teacher', 'subject_teacher', 'parent', 'student', 'pending_user'] &&
+        data.status in ['active', 'suspended', 'pending'] &&
+        isOptStr(data, 'regionId', 64) &&
+        isOptStr(data, 'districtId', 64) &&
+        isOptStr(data, 'schoolId', 64) &&
+        isOptStr(data, 'phone', 32) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidRegion(data) {
+      return data.keys().hasAll(['id', 'code', 'name', 'capital', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'code', 'name', 'capital', 'directorName', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidStr(data.code, 2, 12) &&
+        isValidStr(data.name, 2, 80) &&
+        isValidStr(data.capital, 2, 80) &&
+        isOptStr(data, 'directorName', 120) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidDistrict(data) {
+      return data.keys().hasAll(['id', 'regionId', 'code', 'name', 'type', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'regionId', 'code', 'name', 'type', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.regionId) &&
+        isValidStr(data.code, 2, 24) &&
+        isValidStr(data.name, 2, 120) &&
+        data.type in ['Metropolitan', 'Municipal', 'District'] &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll(['id', 'schoolCode', 'name', 'ownership', 'level', 'regionId', 'districtId', 'town', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'schoolCode', 'name', 'ownership', 'level', 'regionId', 'districtId', 'town', 'address', 'gpsLocation', 'email', 'phone', 'headteacherName', 'logoUrl', 'registrationInfo', 'status', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidStr(data.schoolCode, 2, 40) &&
+        isValidStr(data.name, 2, 160) &&
+        data.ownership in ['Public', 'Private', 'Mission', 'Other'] &&
+        data.level in ['KG Only', 'Primary Only', 'JHS Only', 'KG & Primary', 'Primary & JHS', 'KG, Primary & JHS'] &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidStr(data.town, 1, 100) &&
+        isOptStr(data, 'address', 240) &&
+        isOptStr(data, 'gpsLocation', 80) &&
+        isOptStr(data, 'email', 160) &&
+        isOptStr(data, 'phone', 40) &&
+        isOptStr(data, 'headteacherName', 120) &&
+        isOptStr(data, 'logoUrl', 500) &&
+        isOptStr(data, 'registrationInfo', 200) &&
+        data.status in ['Pending', 'Under Review', 'Approved', 'Rejected', 'Suspended'] &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdBy, 1, 128) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidAcademicYear(data) {
+      return data.keys().hasAll(['id', 'label', 'startDate', 'endDate', 'isCurrent', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'label', 'startDate', 'endDate', 'isCurrent', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidStr(data.label, 4, 32) &&
+        isValidStr(data.startDate, 4, 24) &&
+        isValidStr(data.endDate, 4, 24) &&
+        data.isCurrent is bool &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidTerm(data) {
+      return data.keys().hasAll(['id', 'academicYearId', 'name', 'number', 'isCurrent', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'academicYearId', 'name', 'number', 'startDate', 'endDate', 'reopeningDate', 'isCurrent', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.academicYearId) &&
+        isValidStr(data.name, 2, 40) &&
+        data.number is int && data.number >= 1 && data.number <= 4 &&
+        isOptStr(data, 'startDate', 24) &&
+        isOptStr(data, 'endDate', 24) &&
+        isOptStr(data, 'reopeningDate', 24) &&
+        data.isCurrent is bool &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidClass(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'name', 'level', 'stage', 'academicYearId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'name', 'level', 'stream', 'stage', 'academicYearId', 'classTeacherId', 'capacity', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidStr(data.name, 2, 60) &&
+        isValidStr(data.level, 2, 32) &&
+        isOptStr(data, 'stream', 12) &&
+        data.stage in ['KG', 'Primary', 'JHS'] &&
+        isValidId(data.academicYearId) &&
+        isOptStr(data, 'classTeacherId', 64) &&
+        (!('capacity' in data) || (data.capacity is int && data.capacity >= 1 && data.capacity <= 200)) &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'code', 'name', 'stage', 'assessmentMethod', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'code', 'name', 'stage', 'assessmentMethod', 'active', 'isCore', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidStr(data.code, 2, 24) &&
+        isValidStr(data.name, 2, 100) &&
+        data.stage in ['KG', 'Primary', 'JHS'] &&
+        data.assessmentMethod in ['numeric', 'competency', 'practical', 'oral'] &&
+        data.active is bool &&
+        (!('isCore' in data) || data.isCore is bool) &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'staffId', 'fullName', 'gender', 'roleType', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'staffId', 'fullName', 'email', 'phone', 'gender', 'roleType', 'qualification', 'userId', 'status', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidStr(data.staffId, 2, 40) &&
+        isValidStr(data.fullName, 2, 120) &&
+        isOptStr(data, 'email', 160) &&
+        isOptStr(data, 'phone', 40) &&
+        data.gender in ['Male', 'Female'] &&
+        data.roleType in ['class_teacher', 'subject_teacher', 'headteacher'] &&
+        isOptStr(data, 'qualification', 100) &&
+        isOptStr(data, 'userId', 128) &&
+        data.status in ['Active', 'On Leave', 'Transferred', 'Inactive'] &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['id', 'admissionNumber', 'fullName', 'gender', 'regionId', 'districtId', 'schoolId', 'classId', 'academicYearId', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'admissionNumber', 'fullName', 'gender', 'dateOfBirth', 'photoUrl', 'regionId', 'districtId', 'schoolId', 'classId', 'academicYearId', 'guardianName', 'guardianPhone', 'guardianEmail', 'emergencyContact', 'admissionDate', 'status', 'linkedParentUid', 'studentUid', 'conduct', 'talentInterests', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidStr(data.admissionNumber, 2, 40) &&
+        isValidStr(data.fullName, 2, 140) &&
+        data.gender in ['Male', 'Female'] &&
+        isOptStr(data, 'dateOfBirth', 24) &&
+        isOptStr(data, 'photoUrl', 500) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.classId) &&
+        isValidId(data.academicYearId) &&
+        isOptStr(data, 'guardianName', 120) &&
+        isOptStr(data, 'guardianPhone', 40) &&
+        isOptStr(data, 'guardianEmail', 160) &&
+        isOptStr(data, 'emergencyContact', 60) &&
+        isOptStr(data, 'admissionDate', 24) &&
+        data.status in ['Active', 'Transferred', 'Withdrawn', 'Graduated'] &&
+        isOptStr(data, 'linkedParentUid', 128) &&
+        isOptStr(data, 'studentUid', 128) &&
+        isOptStr(data, 'conduct', 160) &&
+        isOptStr(data, 'talentInterests', 200) &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidMark(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'termId', 'classId', 'subjectId', 'studentId', 'status', 'enteredBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'termId', 'classId', 'subjectId', 'studentId', 'classScore', 'examScore', 'totalScore', 'grade', 'remark', 'competencyRating', 'observationNote', 'status', 'enteredBy', 'approvedBy', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidId(data.academicYearId) &&
+        isValidId(data.termId) &&
+        isValidId(data.classId) &&
+        isValidId(data.subjectId) &&
+        isValidId(data.studentId) &&
+        (!('classScore' in data) || (data.classScore is number && data.classScore >= 0 && data.classScore <= 100)) &&
+        (!('examScore' in data) || (data.examScore is number && data.examScore >= 0 && data.examScore <= 100)) &&
+        (!('totalScore' in data) || (data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100)) &&
+        isOptStr(data, 'grade', 20) &&
+        isOptStr(data, 'remark', 240) &&
+        isOptStr(data, 'competencyRating', 60) &&
+        isOptStr(data, 'observationNote', 300) &&
+        data.status in ['draft', 'submitted', 'under_review', 'approved', 'locked'] &&
+        isValidStr(data.enteredBy, 1, 128) &&
+        isOptStr(data, 'approvedBy', 128) &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'termId', 'classId', 'studentId', 'date', 'status', 'recordedBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'termId', 'classId', 'studentId', 'date', 'status', 'note', 'recordedBy', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidId(data.academicYearId) &&
+        isValidId(data.termId) &&
+        isValidId(data.classId) &&
+        isValidId(data.studentId) &&
+        isValidStr(data.date, 8, 12) &&
+        data.status in ['present', 'absent', 'late', 'excused'] &&
+        isOptStr(data, 'note', 160) &&
+        isValidStr(data.recordedBy, 1, 128) &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isOptStr(data, 'updatedAt', 40);
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'teacherId', 'classId', 'academicYearId', 'isClassTeacher', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'teacherId', 'classId', 'subjectId', 'academicYearId', 'isClassTeacher', 'isDemo', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidId(data.teacherId) &&
+        isValidId(data.classId) &&
+        isOptStr(data, 'subjectId', 64) &&
+        isValidId(data.academicYearId) &&
+        data.isClassTeacher is bool &&
+        (!('isDemo' in data) || data.isDemo is bool) &&
+        isValidStr(data.createdAt, 10, 40);
+    }
+
+    function isValidReportCard(data) {
+      return data.keys().hasAll(['id', 'refCode', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'termId', 'classId', 'studentId', 'status', 'version', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'refCode', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'termId', 'classId', 'studentId', 'studentName', 'admissionNumber', 'className', 'schoolName', 'schoolAddress', 'schoolContact', 'academicYearLabel', 'termName', 'educationalLevel', 'nextTermDate', 'position', 'classSize', 'rankingMethod', 'totalMarks', 'maxMarks', 'averageScore', 'subjectsPassed', 'subjectsNeedingImprovement', 'attendanceTotalDays', 'attendancePresent', 'attendanceAbsent', 'attendancePercentage', 'promotedTo', 'talentInterests', 'conduct', 'classTeacherRemark', 'headteacherRemark', 'overallRemark', 'rows', 'status', 'version', 'linkedParentUid', 'studentUid', 'issuedBy', 'approvedBy', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidStr(data.refCode, 6, 48) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidId(data.academicYearId) &&
+        isValidId(data.termId) &&
+        isValidId(data.classId) &&
+        isValidId(data.studentId) &&
+        data.status in ['draft', 'approved', 'published'] &&
+        data.version is int && data.version >= 1 && data.version <= 100 &&
+        (!('rows' in data) || (data.rows is list && data.rows.size() <= 25)) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidVerification(data) {
+      return data.keys().hasAll(['refCode', 'schoolId', 'schoolName', 'maskedInitials', 'academicYearLabel', 'termName', 'status', 'issuedAt']) &&
+        data.keys().hasOnly(['refCode', 'schoolId', 'schoolName', 'maskedInitials', 'academicYearLabel', 'termName', 'status', 'checksum', 'issuedAt']) &&
+        isValidStr(data.refCode, 6, 48) &&
+        isValidId(data.schoolId) &&
+        isValidStr(data.schoolName, 2, 160) &&
+        isValidStr(data.maskedInitials, 1, 16) &&
+        isValidStr(data.academicYearLabel, 2, 32) &&
+        isValidStr(data.termName, 2, 40) &&
+        data.status in ['draft', 'approved', 'published', 'revoked'] &&
+        isOptStr(data, 'checksum', 64) &&
+        isValidStr(data.issuedAt, 10, 40);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorRole', 'action', 'entityType', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorUid', 'actorEmail', 'actorRole', 'action', 'entityType', 'entityId', 'schoolId', 'regionId', 'districtId', 'summary', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.actorUid == request.auth.uid &&
+        isOptStr(data, 'actorEmail', 200) &&
+        isValidStr(data.actorRole, 2, 40) &&
+        isValidStr(data.action, 2, 80) &&
+        isValidStr(data.entityType, 2, 60) &&
+        isOptStr(data, 'entityId', 128) &&
+        isOptStr(data, 'schoolId', 64) &&
+        isOptStr(data, 'regionId', 64) &&
+        isOptStr(data, 'districtId', 64) &&
+        isValidStr(data.summary, 2, 400) &&
+        isValidStr(data.createdAt, 10, 40);
+    }
+
+    function isValidPromotion(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'studentId', 'fromClassId', 'decision', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'academicYearId', 'studentId', 'studentName', 'fromClassId', 'fromClassName', 'toClassId', 'toClassName', 'averageScore', 'attendancePercentage', 'decision', 'notes', 'reviewedBy', 'approvedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isValidId(data.academicYearId) &&
+        isValidId(data.studentId) &&
+        isValidId(data.fromClassId) &&
+        data.decision in ['pending', 'promote', 'repeat', 'graduate'] &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'title', 'message', 'category', 'read', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'targetUserId', 'targetRole', 'schoolId', 'regionId', 'districtId', 'title', 'message', 'category', 'read', 'createdBy', 'createdAt']) &&
+        isValidId(data.id) &&
+        isOptStr(data, 'targetUserId', 128) &&
+        isOptStr(data, 'targetRole', 40) &&
+        isOptStr(data, 'schoolId', 64) &&
+        isOptStr(data, 'regionId', 64) &&
+        isOptStr(data, 'districtId', 64) &&
+        isValidStr(data.title, 2, 120) &&
+        isValidStr(data.message, 2, 400) &&
+        data.category in ['school', 'marks', 'report', 'term', 'announcement', 'security'] &&
+        data.read is bool &&
+        isValidStr(data.createdBy, 1, 128) &&
+        isValidStr(data.createdAt, 10, 40);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['id', 'scope', 'title', 'body', 'publishedBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'scope', 'title', 'body', 'publishedBy', 'publishedByName', 'createdAt']) &&
+        isValidId(data.id) &&
+        isOptStr(data, 'schoolId', 64) &&
+        isOptStr(data, 'regionId', 64) &&
+        isOptStr(data, 'districtId', 64) &&
+        data.scope in ['national', 'region', 'district', 'school'] &&
+        isValidStr(data.title, 2, 140) &&
+        isValidStr(data.body, 2, 1000) &&
+        isValidStr(data.publishedBy, 1, 128) &&
+        isOptStr(data, 'publishedByName', 120) &&
+        isValidStr(data.createdAt, 10, 40);
+    }
+
+    function isValidSystemSettings(data) {
+      return data.keys().hasAll(['id', 'systemName', 'shortName', 'demoLabelEnabled', 'footerText', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'systemName', 'shortName', 'demoLabelEnabled', 'footerText', 'coatOfArmsUrl', 'ministryLogoUrl', 'gesLogoUrl', 'naccaLogoUrl', 'showCoatOfArms', 'showMinistryLogo', 'showGesLogo', 'showNaccaLogo', 'smsProvider', 'smsConfigured', 'whatsappProvider', 'whatsappConfigured', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidStr(data.systemName, 2, 160) &&
+        isValidStr(data.shortName, 2, 24) &&
+        data.demoLabelEnabled is bool &&
+        isValidStr(data.footerText, 2, 300) &&
+        isOptStr(data, 'coatOfArmsUrl', 500) &&
+        isOptStr(data, 'ministryLogoUrl', 500) &&
+        isOptStr(data, 'gesLogoUrl', 500) &&
+        isOptStr(data, 'naccaLogoUrl', 500) &&
+        isOptStr(data, 'smsProvider', 80) &&
+        isOptStr(data, 'whatsappProvider', 80) &&
+        isOptStr(data, 'updatedBy', 128) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidAssessmentConfig(data) {
+      return data.keys().hasAll(['id', 'schoolId', 'regionId', 'districtId', 'stage', 'classAssessmentWeight', 'examWeight', 'passMark', 'rankingMethod', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'schoolId', 'regionId', 'districtId', 'stage', 'classAssessmentWeight', 'examWeight', 'passMark', 'rankingMethod', 'gradingBands', 'kgRatings', 'remarksTemplates', 'isSample', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        data.stage in ['KG', 'Primary', 'JHS'] &&
+        data.classAssessmentWeight is number && data.classAssessmentWeight >= 0 && data.classAssessmentWeight <= 100 &&
+        data.examWeight is number && data.examWeight >= 0 && data.examWeight <= 100 &&
+        (data.classAssessmentWeight + data.examWeight) == 100 &&
+        data.passMark is number && data.passMark >= 0 && data.passMark <= 100 &&
+        data.rankingMethod in ['competition', 'dense', 'sequential'] &&
+        (!('gradingBands' in data) || (data.gradingBands is list && data.gradingBands.size() <= 15)) &&
+        (!('kgRatings' in data) || (data.kgRatings is list && data.kgRatings.size() <= 10)) &&
+        (!('isSample' in data) || data.isSample is bool) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    function isValidParentLink(data) {
+      return data.keys().hasAll(['id', 'parentUid', 'parentEmail', 'parentName', 'schoolId', 'regionId', 'districtId', 'admissionNumber', 'relationship', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'parentUid', 'parentEmail', 'parentName', 'schoolId', 'regionId', 'districtId', 'studentId', 'admissionNumber', 'relationship', 'status', 'verifiedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.parentUid) &&
+        isValidStr(data.parentEmail, 3, 200) &&
+        isValidStr(data.parentName, 2, 120) &&
+        isValidId(data.schoolId) &&
+        isValidId(data.regionId) &&
+        isValidId(data.districtId) &&
+        isOptStr(data, 'studentId', 64) &&
+        isValidStr(data.admissionNumber, 2, 40) &&
+        isValidStr(data.relationship, 2, 40) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        isOptStr(data, 'verifiedBy', 128) &&
+        isValidStr(data.createdAt, 10, 40) &&
+        isValidStr(data.updatedAt, 10, 40);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users & RBAC profiles
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (
+        request.auth.uid == userId ||
+        isSuperAdmin() ||
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && ('regionId' in existing()) && existing().regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && ('districtId' in existing()) && existing().districtId == myUser().districtId) ||
+        (hasUserDoc() && myRole() == 'headteacher' && ('schoolId' in existing()) && existing().schoolId == myUser().schoolId)
+      );
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && myRole() == 'headteacher' && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(userId) && isValidUser(incoming()) && (
+        isSuperAdmin() ||
+        (request.auth.uid == userId && incoming().uid == userId && incoming().email == request.auth.token.email && (
+          (isBootstrapAdmin() && incoming().role == 'super_admin' && incoming().status == 'active') ||
+          (incoming().role == 'pending_user' && incoming().status == 'pending')
+        ))
+      );
+      allow update: if isVerified() && isValidId(userId) && isValidUser(incoming()) && (
+        isSuperAdmin() ||
+        (request.auth.uid == userId && incoming().uid == existing().uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'updatedAt']))
+      );
+      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // 2. Regions (16 Ghanaian regions)
+    match /regions/{regionId} {
+      allow get: if isSignedIn() && isValidId(regionId);
+      allow list: if isSignedIn();
+      allow create: if isSuperAdmin() && isValidId(regionId) && isValidRegion(incoming());
+      allow update: if isSuperAdmin() && isValidId(regionId) && isValidRegion(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(regionId);
+    }
+
+    // 3. Districts
+    match /districts/{districtId} {
+      allow get: if isSignedIn() && isValidId(districtId);
+      allow list: if isSignedIn();
+      allow create: if (isSuperAdmin() || myRole() == 'ges_hq') && isValidId(districtId) && isValidDistrict(incoming());
+      allow update: if (isSuperAdmin() || myRole() == 'ges_hq') && isValidId(districtId) && isValidDistrict(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(districtId);
+    }
+
+    // 4. Academic Years & Terms
+    match /academicYears/{yearId} {
+      allow get: if isSignedIn() && isValidId(yearId);
+      allow list: if isSignedIn();
+      allow create: if (isSuperAdmin() || myRole() == 'ges_hq') && isValidId(yearId) && isValidAcademicYear(incoming());
+      allow update: if (isSuperAdmin() || myRole() == 'ges_hq') && isValidId(yearId) && isValidAcademicYear(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(yearId);
+    }
+
+    match /terms/{termId} {
+      allow get: if isSignedIn() && isValidId(termId);
+      allow list: if isSignedIn();
+      allow create: if (isSuperAdmin() || myRole() == 'ges_hq') && isValidId(termId) && isValidTerm(incoming());
+      allow update: if (isSuperAdmin() || myRole() == 'ges_hq') && isValidId(termId) && isValidTerm(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(termId);
+    }
+
+    // 5. Schools (scoped strictly by region/district/school)
+    match /schools/{schoolId} {
+      allow get: if isVerified() && isValidId(schoolId) && (
+        canReadScope(schoolId, existing().regionId, existing().districtId) ||
+        existing().status == 'Approved'
+      );
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.id == myUser().schoolId) ||
+        resource.data.status == 'Approved'
+      );
+      allow create: if isVerified() && isValidId(schoolId) && isValidSchool(incoming()) && (
+        isSuperAdmin() ||
+        myRole() == 'ges_hq' ||
+        isRegionalFor(incoming().regionId) ||
+        isDistrictFor(incoming().districtId) ||
+        (incoming().createdBy == request.auth.uid && incoming().status == 'Pending')
+      );
+      allow update: if isVerified() && isValidId(schoolId) && isValidSchool(incoming()) && (
+        isSuperAdmin() ||
+        myRole() == 'ges_hq' ||
+        (isRegionalFor(existing().regionId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+        (isDistrictFor(existing().districtId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+        (isHeadteacherFor(schoolId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'town', 'address', 'gpsLocation', 'email', 'phone', 'headteacherName', 'logoUrl', 'registrationInfo', 'updatedAt']))
+      );
+      allow delete: if isSuperAdmin() && isValidId(schoolId);
+    }
+
+    // 6. Classes
+    match /classes/{classId} {
+      allow get: if isVerified() && isValidId(classId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(classId) && isValidClass(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(classId) && isValidClass(incoming()) && incoming().schoolId == existing().schoolId && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isVerified() && isValidId(classId) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+    }
+
+    // 7. Subjects
+    match /subjects/{subjectId} {
+      allow get: if isVerified() && isValidId(subjectId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(subjectId) && isValidSubject(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(subjectId) && isValidSubject(incoming()) && incoming().schoolId == existing().schoolId && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isVerified() && isValidId(subjectId) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+    }
+
+    // 8. Teachers
+    match /teachers/{teacherId} {
+      allow get: if isVerified() && isValidId(teacherId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(teacherId) && isValidTeacher(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(teacherId) && isValidTeacher(incoming()) && incoming().schoolId == existing().schoolId && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isVerified() && isValidId(teacherId) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+    }
+
+    // 9. Students (strict Data Protection Act 2012 Act 843 isolation)
+    match /students/{studentId} {
+      allow get: if isVerified() && isValidId(studentId) && (
+        canReadScope(existing().schoolId, existing().regionId, existing().districtId) ||
+        (('linkedParentUid' in existing()) && existing().linkedParentUid == request.auth.uid) ||
+        (('studentUid' in existing()) && existing().studentUid == request.auth.uid)
+      );
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && (myRole() in ['headteacher', 'class_teacher', 'subject_teacher']) && resource.data.schoolId == myUser().schoolId) ||
+        resource.data.linkedParentUid == request.auth.uid ||
+        resource.data.studentUid == request.auth.uid
+      );
+      allow create: if isVerified() && isValidId(studentId) && isValidStudent(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(studentId) && isValidStudent(incoming()) && (
+        isSuperAdmin() ||
+        isHeadteacherFor(existing().schoolId) ||
+        (isSchoolStaffFor(existing().schoolId) && incoming().schoolId == existing().schoolId && incoming().diff(existing()).affectedKeys().hasOnly(['conduct', 'talentInterests', 'updatedAt']))
+      );
+      allow delete: if isSuperAdmin() && isValidId(studentId);
+    }
+
+    // 10. Teacher Assignments
+    match /teacherAssignments/{assignmentId} {
+      allow get: if isVerified() && isValidId(assignmentId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(assignmentId) && isValidAssignment(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(assignmentId) && isValidAssignment(incoming()) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isVerified() && isValidId(assignmentId) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+    }
+
+    // 11. Assessment Configurations
+    match /assessmentConfigs/{configId} {
+      allow get: if isVerified() && isValidId(configId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(configId) && isValidAssessmentConfig(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(configId) && isValidAssessmentConfig(incoming()) && incoming().schoolId == existing().schoolId && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isSuperAdmin() && isValidId(configId);
+    }
+
+    // 12. Marks (with workflow & terminal locking)
+    match /marks/{markId} {
+      allow get: if isVerified() && isValidId(markId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && (myRole() in ['headteacher', 'class_teacher', 'subject_teacher']) && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(markId) && isValidMark(incoming()) && (
+        isSuperAdmin() ||
+        isHeadteacherFor(incoming().schoolId) ||
+        (isSchoolStaffFor(incoming().schoolId) && incoming().enteredBy == request.auth.uid && incoming().status in ['draft', 'submitted'])
+      );
+      allow update: if isVerified() && isValidId(markId) && isValidMark(incoming()) && incoming().schoolId == existing().schoolId && incoming().studentId == existing().studentId && (
+        isSuperAdmin() ||
+        isHeadteacherFor(existing().schoolId) ||
+        (isSchoolStaffFor(existing().schoolId) && existing().status in ['draft', 'submitted'] && incoming().status in ['draft', 'submitted'])
+      );
+      allow delete: if isSuperAdmin() && isValidId(markId);
+    }
+
+    // 13. Attendance
+    match /attendance/{attendanceId} {
+      allow get: if isVerified() && isValidId(attendanceId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && (myRole() in ['headteacher', 'class_teacher', 'subject_teacher']) && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(attendanceId) && isValidAttendance(incoming()) && (isSuperAdmin() || isSchoolStaffFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(attendanceId) && isValidAttendance(incoming()) && incoming().schoolId == existing().schoolId && (isSuperAdmin() || isSchoolStaffFor(existing().schoolId));
+      allow delete: if isVerified() && isValidId(attendanceId) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+    }
+
+    // 14. Report Cards
+    match /reportCards/{reportId} {
+      allow get: if isVerified() && isValidId(reportId) && (
+        canReadScope(existing().schoolId, existing().regionId, existing().districtId) ||
+        (existing().status == 'published' && ('linkedParentUid' in existing()) && existing().linkedParentUid == request.auth.uid) ||
+        (existing().status == 'published' && ('studentUid' in existing()) && existing().studentUid == request.auth.uid)
+      );
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && (myRole() in ['headteacher', 'class_teacher', 'subject_teacher']) && resource.data.schoolId == myUser().schoolId) ||
+        (resource.data.status == 'published' && resource.data.linkedParentUid == request.auth.uid) ||
+        (resource.data.status == 'published' && resource.data.studentUid == request.auth.uid)
+      );
+      allow create: if isVerified() && isValidId(reportId) && isValidReportCard(incoming()) && (isSuperAdmin() || isSchoolStaffFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(reportId) && isValidReportCard(incoming()) && incoming().schoolId == existing().schoolId && (
+        isSuperAdmin() ||
+        isHeadteacherFor(existing().schoolId) ||
+        (isSchoolStaffFor(existing().schoolId) && existing().status == 'draft' && incoming().status == 'draft')
+      );
+      allow delete: if isSuperAdmin() && isValidId(reportId);
+    }
+
+    // 15. Public Report Verification (exact get only, no list scraping)
+    match /reportVerifications/{refCode} {
+      allow get: if isValidId(refCode);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(refCode) && isValidVerification(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(refCode) && isValidVerification(incoming()) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isSuperAdmin() && isValidId(refCode);
+    }
+
+    // 16. Promotions
+    match /promotions/{promotionId} {
+      allow get: if isVerified() && isValidId(promotionId) && canReadScope(existing().schoolId, existing().regionId, existing().districtId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        (hasUserDoc() && myRole() == 'regional_director' && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && myRole() == 'district_director' && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && (myRole() in ['headteacher', 'class_teacher']) && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(promotionId) && isValidPromotion(incoming()) && (isSuperAdmin() || isHeadteacherFor(incoming().schoolId));
+      allow update: if isVerified() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().schoolId == existing().schoolId && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isSuperAdmin() && isValidId(promotionId);
+    }
+
+    // 17. Notifications
+    match /notifications/{notificationId} {
+      allow get: if isVerified() && isValidId(notificationId) && (
+        isNationalRole() ||
+        (('targetUserId' in existing()) && existing().targetUserId == request.auth.uid) ||
+        existing().createdBy == request.auth.uid ||
+        (hasUserDoc() && ('schoolId' in existing()) && existing().schoolId == myUser().schoolId)
+      );
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        resource.data.targetUserId == request.auth.uid ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(notificationId) && isValidNotification(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isVerified() && isValidId(notificationId) && isValidNotification(incoming()) && (
+        isSuperAdmin() ||
+        (('targetUserId' in existing()) && existing().targetUserId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+      );
+      allow delete: if isSuperAdmin() && isValidId(notificationId);
+    }
+
+    // 18. Announcements
+    match /announcements/{announcementId} {
+      allow get: if isVerified() && isValidId(announcementId);
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        resource.data.scope == 'national' ||
+        (hasUserDoc() && resource.data.regionId == myUser().regionId) ||
+        (hasUserDoc() && resource.data.districtId == myUser().districtId) ||
+        (hasUserDoc() && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(announcementId) && isValidAnnouncement(incoming()) && incoming().publishedBy == request.auth.uid && (
+        isNationalRole() ||
+        (('regionId' in incoming()) && isRegionalFor(incoming().regionId)) ||
+        (('districtId' in incoming()) && isDistrictFor(incoming().districtId)) ||
+        (('schoolId' in incoming()) && isHeadteacherFor(incoming().schoolId))
+      );
+      allow update: if isSuperAdmin() && isValidId(announcementId) && isValidAnnouncement(incoming());
+      allow delete: if isVerified() && isValidId(announcementId) && (isSuperAdmin() || existing().publishedBy == request.auth.uid);
+    }
+
+    // 19. Audit Logs (append-only, immutable)
+    match /auditLogs/{logId} {
+      allow get: if isVerified() && isValidId(logId) && (isSuperAdmin() || isNationalRole());
+      allow list: if isVerified() && (isSuperAdmin() || isNationalRole());
+      allow create: if isVerified() && isValidId(logId) && isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 20. Parent-Student Link Requests
+    match /parentLinks/{linkId} {
+      allow get: if isVerified() && isValidId(linkId) && (
+        existing().parentUid == request.auth.uid ||
+        isSuperAdmin() ||
+        isHeadteacherFor(existing().schoolId)
+      );
+      allow list: if isVerified() && (
+        isNationalRole() ||
+        resource.data.parentUid == request.auth.uid ||
+        (hasUserDoc() && myRole() == 'headteacher' && resource.data.schoolId == myUser().schoolId)
+      );
+      allow create: if isVerified() && isValidId(linkId) && isValidParentLink(incoming()) && incoming().parentUid == request.auth.uid && incoming().status == 'pending';
+      allow update: if isVerified() && isValidId(linkId) && isValidParentLink(incoming()) && (isSuperAdmin() || isHeadteacherFor(existing().schoolId));
+      allow delete: if isSuperAdmin() && isValidId(linkId);
+    }
+
+    // 21. System Settings & Institutional Branding
+    match /systemSettings/{settingId} {
+      allow get: if true;
+      allow list: if isSignedIn();
+      allow create: if isSuperAdmin() && isValidId(settingId) && isValidSystemSettings(incoming());
+      allow update: if isSuperAdmin() && isValidId(settingId) && isValidSystemSettings(incoming());
+      allow delete: if false;
+    }
+  }
+}

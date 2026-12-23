@@ -1,0 +1,1582 @@
+MASTER DEVELOPMENT PROMPT: GHANA NATIONAL SCHOOL ACADEMIC PERFORMANCE MANAGEMENT SYSTEM
+
+PROJECT TITLE
+
+GHANA NATIONAL SCHOOL ACADEMIC PERFORMANCE MANAGEMENT SYSTEM (GNSAPMS)
+
+Build a complete, modern, professional, secure, responsive, multi-school academic management and automated report card generation platform designed for Ghana's pre-tertiary education system.
+
+The platform must support KG1, KG2, Primary 1–6 and JHS 1–3, with an architecture that can accommodate additional educational levels in the future.
+
+This must be a functional full-stack application with a real database, authentication, dashboards, role-based permissions, academic calculations, PDF generation and administrative management.
+
+Do not build just a landing page or static dashboard. Implement working features and connect all major pages to the database.
+
+1. TECHNOLOGY STACK
+
+Use the following technologies:
+
+Frontend: React with TypeScript.
+
+UI: Tailwind CSS and a professional component library.
+
+Backend: Firebase.
+
+Authentication: Firebase Authentication.
+
+Database: Cloud Firestore.
+
+File storage: Firebase Storage.
+
+Server-side processing: Firebase Cloud Functions.
+
+Charts: Recharts.
+
+PDF generation: A reliable PDF generation library.
+
+Icons: Lucide React.
+
+Form validation: Zod or an equivalent validation library.
+
+Use a clean, scalable architecture.
+
+Separate components, pages, services, hooks, database operations and utility functions.
+
+Never expose Firebase administrative credentials or secret keys in frontend code.
+
+Implement proper Firestore security rules and server-side authorization. Do not rely on hiding buttons as a security measure.
+
+2. SYSTEM IDENTITY AND GHANAIAN DESIGN
+
+The system must look like a professional Ghanaian education-sector management platform.
+
+System name:
+GHANA NATIONAL SCHOOL ACADEMIC PERFORMANCE MANAGEMENT SYSTEM.
+
+Short name:
+GNSAPMS.
+
+Design requirements:
+
+Use Ghana's national colours: red, gold/yellow and green, with white.
+
+Use dark navy blue for dashboard navigation and headings.
+
+Use clean white backgrounds.
+
+Use professional typography.
+
+Use Ghanaian educational imagery and appropriate academic icons.
+
+Use responsive layouts.
+
+Design for desktop, tablets and mobile phones.
+
+Use professional tables, cards, charts and navigation menus.
+
+INSTITUTIONAL BRANDING:
+
+Provide configurable areas for:
+
+Ghana Coat of Arms.
+
+Ministry of Education logo.
+
+Ghana Education Service logo.
+
+National Council for Curriculum and Assessment (NaCCA) logo.
+
+Individual school logos.
+
+Regional Education Directorate identity.
+
+Use authentic institutional assets obtained from authorized official sources or uploaded by an authorized administrator.
+
+Do not fabricate official logos, symbols, seals or signatures.
+
+The national coat of arms and government institutional logos must only be used in accordance with applicable permissions and official branding requirements.
+
+Provide an institutional branding settings page where authorized administrators can upload, replace or disable these assets.
+
+Do not claim that the platform is officially endorsed, owned or operated by the Ministry of Education or GES unless formal authorization has been obtained.
+
+Include a configurable footer and an optional DEMONSTRATION SYSTEM label.
+
+3. NATIONAL ADMINISTRATIVE STRUCTURE
+
+The platform must have a hierarchical administrative structure.
+
+LEVEL 1: NATIONAL GOVERNMENT / MINISTRY OF EDUCATION
+
+Authorized Ministry of Education officials, including the Minister of Education, should have access to a national performance dashboard.
+
+LEVEL 2: GHANA EDUCATION SERVICE HEADQUARTERS
+
+Authorized GES Headquarters administrators should manage and monitor education administration information across the country.
+
+LEVEL 3: REGIONAL EDUCATION DIRECTORATES
+
+Each Regional Director should have a dashboard for monitoring schools and districts within their assigned region.
+
+LEVEL 4: DISTRICT / MUNICIPAL / METROPOLITAN EDUCATION DIRECTORATES
+
+District Directors should monitor registered schools within their assigned districts.
+
+LEVEL 5: SCHOOL ADMINISTRATION
+
+Headteachers and authorized school administrators should manage their respective schools.
+
+LEVEL 6: TEACHERS
+
+Teachers should manage their assigned classes and subjects.
+
+LEVEL 7: PARENTS / GUARDIANS
+
+Parents should have access to their children's academic reports and relevant school information.
+
+LEVEL 8: STUDENTS
+
+Students may have individual accounts to view their own academic progress if the school enables this feature.
+
+Create the following 16 Ghanaian regional records:
+
+Ahafo
+
+Ashanti
+
+Bono
+
+Bono East
+
+Central
+
+Eastern
+
+Greater Accra
+
+North East
+
+Northern
+
+Oti
+
+Savannah
+
+Upper East
+
+Upper West
+
+Volta
+
+Western
+
+Western North
+
+Provide district selection based on the selected region.
+
+Allow the super administrator to maintain the official region and district directory.
+
+Do not invent district names, government officers or institutional records. Use verified data imports or clearly marked demonstration data.
+
+4. ROLE-BASED ACCESS CONTROL
+
+Create separate dashboards and permissions for each role.
+
+A. SUPER ADMINISTRATOR
+
+The super administrator should:
+
+Manage the entire platform.
+
+Register and approve schools.
+
+Manage regional and district records.
+
+Create government oversight accounts.
+
+Assign users to administrative levels.
+
+Manage system configurations.
+
+Manage academic years and terms.
+
+View system-wide statistics.
+
+Suspend or reactivate accounts.
+
+Review system audit logs.
+
+Manage institutional branding.
+
+Manage grading configurations.
+
+Monitor platform activity.
+
+B. MINISTER OF EDUCATION / AUTHORIZED MINISTRY OFFICIAL
+
+Create a NATIONAL EDUCATION DASHBOARD.
+
+The authorized Ministry official should be able to:
+
+View all 16 regions.
+
+View all registered districts.
+
+View all registered schools.
+
+View total registered students.
+
+View total registered teachers.
+
+Compare regional academic performance.
+
+Compare district performance.
+
+Compare school performance.
+
+View national examination and assessment trends.
+
+View school attendance statistics.
+
+View regional performance rankings.
+
+Identify schools with declining performance.
+
+Identify schools requiring academic intervention.
+
+View individual school performance reports.
+
+Filter data by academic year, term, region, district, school type and educational level.
+
+Download national performance reports in PDF and Excel.
+
+Generate regional and district comparison reports.
+
+Provide drill-down navigation:
+
+National Dashboard → Region → District → School → Class → Student.
+
+The Minister's account must be a separately authorized government account, not a normal school account.
+
+C. GES HEADQUARTERS ADMINISTRATOR
+
+Allow authorized GES Headquarters officers to monitor the entire education service and manage relevant education administration activities.
+
+D. REGIONAL DIRECTOR
+
+Create a REGIONAL EDUCATION DASHBOARD.
+
+A Regional Director should:
+
+View all registered schools in their region.
+
+View all districts within their region.
+
+Monitor school academic performance.
+
+Compare schools within the region.
+
+View the highest and lowest performing schools.
+
+View school attendance and enrolment statistics.
+
+View student performance by educational level.
+
+Monitor teacher and student records through authorized reporting.
+
+View class and subject performance.
+
+Identify underperforming schools.
+
+Download regional reports.
+
+View school report cards and approved academic summaries where authorized.
+
+IMPORTANT SECURITY RULE:
+
+A Regional Director assigned to the Ashanti Region must not access another region's restricted school records.
+
+E. DISTRICT DIRECTOR
+
+A District Director should only access schools belonging to their assigned district.
+
+Provide district-level analytics, reports and school comparisons.
+
+F. SCHOOL HEADTEACHER
+
+The headteacher should:
+
+Manage the school.
+
+Register and manage students.
+
+Register and manage teachers.
+
+Create classes.
+
+Assign subjects.
+
+Assign teachers.
+
+Approve marks.
+
+Approve report cards.
+
+Manage attendance.
+
+Review school performance.
+
+Generate class and school reports.
+
+Manage promotion decisions.
+
+Configure school-specific report card information.
+
+G. CLASS TEACHER
+
+Teachers should access their assigned classes.
+
+They should be able to:
+
+View students.
+
+Enter marks.
+
+Record attendance.
+
+Enter student conduct and behaviour assessments.
+
+Enter talents and interests.
+
+Enter teacher remarks.
+
+Submit marks for approval.
+
+Generate draft reports.
+
+H. SUBJECT TEACHER
+
+Subject teachers should only enter marks for their assigned subjects and classes.
+
+I. PARENT / GUARDIAN
+
+Parents should:
+
+View linked children.
+
+View approved report cards.
+
+View attendance.
+
+View academic progress.
+
+View teacher comments.
+
+Receive report publication notifications.
+
+J. STUDENT
+
+Students should only view their own permitted academic records.
+
+5. SCHOOL REGISTRATION AND VERIFICATION
+
+Build a complete school registration module.
+
+Required information:
+
+School name.
+
+School identification number.
+
+School ownership: Public, Private, Mission or other configurable category.
+
+School level.
+
+Region.
+
+District.
+
+Town or community.
+
+School address.
+
+GPS location, where available.
+
+School email.
+
+Phone number.
+
+Headteacher's name.
+
+School logo.
+
+School registration or authorization information, where applicable.
+
+Each school should have a unique system identification number.
+
+Create the following registration statuses:
+
+Pending.
+
+Under Review.
+
+Approved.
+
+Rejected.
+
+Suspended.
+
+Only approved schools should receive full operational access.
+
+Provide a school verification process for authorized district and regional officers.
+
+Do not represent platform registration as official GES accreditation or school licensing.
+
+6. STUDENT MANAGEMENT
+
+Build a complete student information management system.
+
+Student information:
+
+Student ID.
+
+Admission number.
+
+Full name.
+
+Gender.
+
+Date of birth.
+
+Passport photograph.
+
+Region.
+
+District.
+
+School.
+
+Class.
+
+Academic year.
+
+Parent or guardian information.
+
+Emergency contact, where appropriate.
+
+Admission date.
+
+Student status.
+
+Allow:
+
+Individual registration.
+
+Bulk registration using Excel.
+
+Student search.
+
+Student profile management.
+
+Class transfers.
+
+School transfers.
+
+Student promotion.
+
+Withdrawal and graduation records.
+
+Academic history.
+
+Each student must have a permanent unique student record identifier.
+
+Preserve historical academic records when students move between classes or schools.
+
+7. CLASS AND SUBJECT MANAGEMENT
+
+Create the following default educational levels:
+
+PRE-SCHOOL:
+
+KG1
+
+KG2
+
+PRIMARY:
+
+Primary 1
+
+Primary 2
+
+Primary 3
+
+Primary 4
+
+Primary 5
+
+Primary 6
+
+JUNIOR HIGH SCHOOL:
+
+JHS 1
+
+JHS 2
+
+JHS 3
+
+Allow schools to create class streams such as JHS 1A, JHS 1B, Primary 4A and Primary 4B.
+
+Create configurable subject management.
+
+Allow administrators to:
+
+Add subjects.
+
+Edit subjects.
+
+Assign subjects to classes.
+
+Assign teachers to subjects.
+
+Configure subject assessment methods.
+
+Activate or deactivate subjects.
+
+Provide editable subject lists based on the applicable Ghanaian curriculum.
+
+Do not assume every school offers every subject.
+
+8. GHANA CURRICULUM AND ASSESSMENT FRAMEWORK
+
+The academic engine must be configurable to support applicable Ghana Education Service and NaCCA requirements.
+
+Use the following as authoritative curriculum and assessment references when designing the system:
+
+Ghana's approved National Pre-Tertiary Curriculum Framework.
+
+NaCCA curriculum standards and learning outcomes.
+
+National Pre-Tertiary Learning Assessment Framework.
+
+Applicable GES assessment instructions and policies.
+
+The system must support standards-based assessment and evidence of learner progress.
+
+Do not hard-code unverified grading rules or claim that an invented grading configuration is an official GES grading policy.
+
+Create an administrator-controlled assessment configuration module.
+
+Support:
+
+Continuous assessment.
+
+Class exercises.
+
+Assignments.
+
+Projects.
+
+Class tests.
+
+End-of-term examinations.
+
+Practical assessments.
+
+Oral assessments.
+
+Competency-based assessments.
+
+Teacher observations.
+
+The school administrator should configure assessment components and weightings according to applicable policy.
+
+The total weighting must be validated before marks are accepted.
+
+For example, a school may configure:
+
+Class assessment: 50%.
+
+End-of-term examination: 50%.
+
+These must be sample settings, not a claim of a universal national requirement.
+
+Support different assessment templates for KG, Primary and JHS.
+
+KG should support developmental assessment, observation and competency ratings rather than requiring traditional numerical examination marks.
+
+9. MARKS ENTRY SYSTEM
+
+Create a professional digital marks entry interface.
+
+Teachers should:
+
+Select academic year.
+
+Select term.
+
+Select class.
+
+Select subject.
+
+View the registered students.
+
+Enter assessment scores.
+
+Save drafts.
+
+Edit draft marks.
+
+Submit marks for approval.
+
+The interface should display students in a spreadsheet-style table.
+
+Automatically calculate totals and grades after valid marks are entered.
+
+Validation rules:
+
+Reject marks below zero.
+
+Reject marks exceeding the configured maximum.
+
+Reject invalid student records.
+
+Detect duplicate entries.
+
+Warn about missing marks.
+
+Prevent unauthorized changes.
+
+Maintain mark change history.
+
+Provide Excel import and export.
+
+Create a submission and approval workflow:
+
+Draft → Submitted → Under Review → Approved → Locked.
+
+Only authorized officers should reopen locked marks.
+
+Every change must be recorded in the audit log.
+
+10. AUTOMATIC GRADING AND POSITION CALCULATION
+
+Build a reliable academic calculation engine.
+
+Calculate:
+
+Subject assessment totals.
+
+Final subject scores.
+
+Grades.
+
+Subject remarks.
+
+Subject positions.
+
+Total marks.
+
+Average marks.
+
+Overall class position.
+
+Number of subjects passed.
+
+Number of subjects requiring improvement.
+
+Calculate positions separately for:
+
+Academic year.
+
+Term.
+
+School.
+
+Class.
+
+Class stream, where applicable.
+
+Do not compare students across unrelated classes.
+
+Support configurable ranking methods:
+
+Competition ranking: 1st, 1st, 3rd.
+
+Dense ranking: 1st, 1st, 2nd.
+
+Sequential ranking, only if explicitly selected by the school.
+
+The default should be competition ranking.
+
+Handle equal scores consistently.
+
+Students with incomplete assessments must be marked as incomplete and excluded from final ranking until the approved assessment requirements are satisfied.
+
+Recalculate positions when approved marks change.
+
+Do not use student position alone to determine whether a student passes or is promoted.
+
+11. AUTOMATIC REMARKS
+
+Create a configurable remarks engine.
+
+It should generate comments based on approved performance criteria.
+
+Sample remarks:
+
+Excellent:
+"Excellent performance. Keep up the good work."
+
+Very Good:
+"Very good performance. Continue working hard."
+
+Good:
+"Good performance. Aim higher next term."
+
+Average:
+"Fair performance. More effort is needed."
+
+Needs Improvement:
+"Your performance requires improvement. Practice regularly and seek assistance."
+
+Allow schools to customize all comments.
+
+Support:
+
+Subject remarks.
+
+Overall academic remarks.
+
+Class teacher remarks.
+
+Headteacher remarks.
+
+Conduct remarks.
+
+Attendance remarks.
+
+Talent and interest comments.
+
+Teachers must be able to edit generated comments before report approval.
+
+Do not automatically assign negative personality descriptions to learners based on academic scores.
+
+12. AUTOMATED REPORT CARD GENERATOR
+
+This is one of the most important modules.
+
+Create a professional printable A4 report card based on the provided report card reference.
+
+Report card design:
+
+TOP SECTION:
+
+Authorized school logo.
+
+School name.
+
+School address.
+
+Contact details.
+
+Title: PUPIL'S REPORT CARD.
+
+Academic year.
+
+Term.
+
+Educational level.
+
+STUDENT INFORMATION:
+
+Passport photograph.
+
+Student's full name.
+
+Admission number.
+
+Class.
+
+Position.
+
+Academic year.
+
+Next term reopening date.
+
+ACADEMIC TABLE:
+
+Columns:
+
+Subjects.
+
+Class assessment score.
+
+Examination score.
+
+Total score.
+
+Grade.
+
+Subject position.
+
+Remarks.
+
+GENERAL PERFORMANCE:
+
+Total marks obtained.
+
+Maximum possible marks.
+
+Average score.
+
+Overall position.
+
+Number of subjects passed.
+
+Number of subjects requiring improvement.
+
+ATTENDANCE:
+
+Total school days.
+
+Days present.
+
+Days absent.
+
+Attendance percentage.
+
+OTHER INFORMATION:
+
+Promoted to.
+
+Talent and interests.
+
+Conduct.
+
+Class teacher's remarks.
+
+Headteacher's remarks.
+
+Overall remarks.
+
+SIGNATURE SECTION:
+
+Class teacher's signature.
+
+Headteacher's signature.
+
+Official school stamp.
+
+Leave signature spaces BLANK by default.
+
+Do not invent signatures or generate fake official stamps.
+
+Provide optional authorized digital signature support only after proper identity verification.
+
+DESIGN REQUIREMENTS:
+
+Professional Ghanaian school report card design.
+
+Clean tables.
+
+Clear typography.
+
+Navy blue and Ghanaian colour accents.
+
+Proper alignment.
+
+A4 print format.
+
+No TikTok watermark.
+
+No social media icons.
+
+No decorative love emojis.
+
+No unnecessary graphics.
+
+The report card must look official to the issuing school without falsely implying government endorsement.
+
+PDF FUNCTIONS:
+
+Generate one student's report.
+
+Generate all students' reports in a class.
+
+Download an individual PDF.
+
+Download combined class report PDFs.
+
+Print report cards.
+
+Preview before downloading.
+
+Reprint historical report cards.
+
+Maintain report version history.
+
+Every report card should have a unique report reference number and optional verification QR code.
+
+The QR code should verify the report through a secure verification page without exposing unnecessary student information.
+
+13. ATTENDANCE MANAGEMENT
+
+Create a daily attendance system.
+
+Teachers should record:
+
+Present.
+
+Absent.
+
+Late.
+
+Excused absence.
+
+Calculate:
+
+Total school days.
+
+Days present.
+
+Days absent.
+
+Attendance percentage.
+
+Display attendance trends for each student and class.
+
+Include attendance in report cards.
+
+14. STUDENT PROMOTION MANAGEMENT
+
+Create an academic promotion module.
+
+At the end of each academic year:
+
+Review student performance.
+
+Review attendance.
+
+Apply school-approved promotion criteria.
+
+Identify students eligible for promotion.
+
+Allow authorized manual review.
+
+Allow headteacher approval.
+
+Move approved students to the next class.
+
+Preserve previous academic records.
+
+Do not automatically promote or repeat students without authorized approval.
+
+15. NATIONAL EDUCATION DASHBOARD
+
+Create a sophisticated national dashboard for authorized Ministry officials and national administrators.
+
+Dashboard cards:
+
+Total registered schools.
+
+Total approved schools.
+
+Total pending schools.
+
+Total regions.
+
+Total districts.
+
+Total students.
+
+Total teachers.
+
+National average performance.
+
+National attendance percentage.
+
+Schools requiring intervention.
+
+VISUAL ANALYTICS:
+
+National school performance chart.
+
+Regional comparison chart.
+
+District comparison chart.
+
+Student performance distribution.
+
+Subject performance comparison.
+
+School attendance trends.
+
+Academic performance by educational level.
+
+Year-to-year performance trends.
+
+Public versus private school comparison, where data is available.
+
+Regional enrolment comparison.
+
+Create a searchable national school directory.
+
+The Minister should be able to select a region and drill down to districts, schools, classes and authorized individual student reports.
+
+Provide national performance reports for selected academic years and terms.
+
+Clearly distinguish between actual submitted results, approved results, incomplete data and estimated statistics.
+
+Never generate fake national statistics.
+
+16. REGIONAL EDUCATION DASHBOARD
+
+Each Regional Director must have a dedicated dashboard.
+
+Show:
+
+Region name.
+
+Number of registered schools.
+
+Number of approved schools.
+
+Number of districts.
+
+Number of students.
+
+Number of teachers.
+
+Regional academic average.
+
+Regional attendance.
+
+School performance comparison.
+
+District performance comparison.
+
+Schools requiring intervention.
+
+Include:
+
+Top-performing schools.
+
+Schools with declining performance.
+
+Subject performance by school.
+
+Primary and JHS performance.
+
+Enrolment statistics.
+
+Attendance trends.
+
+Academic performance over time.
+
+Provide search and filters.
+
+Regional data must be restricted to the assigned region.
+
+17. DISTRICT EDUCATION DASHBOARD
+
+Create a similar dashboard for District Directors.
+
+Allow the director to monitor:
+
+Schools in the district.
+
+Students.
+
+Teachers.
+
+Class performance.
+
+School attendance.
+
+Academic trends.
+
+School comparison.
+
+Schools requiring attention.
+
+The District Director must not access another district's restricted records.
+
+18. SCHOOL ANALYTICS
+
+Each school should have its own analytics dashboard.
+
+Display:
+
+Student population.
+
+Teacher population.
+
+Class population.
+
+Subject performance.
+
+Class averages.
+
+Highest and lowest scores.
+
+Overall pass rate based on school-approved criteria.
+
+Attendance.
+
+Term comparison.
+
+Academic year comparison.
+
+Provide downloadable reports.
+
+19. PARENT AND STUDENT PORTAL
+
+Build a separate, simple, mobile-friendly portal.
+
+Parents should securely link their accounts to their children through an authorized verification process.
+
+Parents can:
+
+View approved report cards.
+
+View academic progress.
+
+View attendance.
+
+Read teacher comments.
+
+Receive report publication notifications.
+
+View school announcements.
+
+Students should only see their own authorized information.
+
+Never expose another student's records.
+
+20. NOTIFICATIONS AND COMMUNICATION
+
+Build a notification centre.
+
+Notify relevant users when:
+
+A new school is registered.
+
+A school registration is approved.
+
+Marks are submitted.
+
+Marks are approved.
+
+Report cards are published.
+
+A new academic term begins.
+
+Important school announcements are issued.
+
+Support email and in-app notifications.
+
+Provide optional SMS and WhatsApp integration through approved providers, with proper consent and configuration.
+
+Do not pretend a message was delivered if no actual provider integration exists.
+
+21. REPORTS AND EXPORTS
+
+Provide downloadable:
+
+National performance reports.
+
+Regional performance reports.
+
+District performance reports.
+
+School performance reports.
+
+Class performance reports.
+
+Student academic reports.
+
+Teacher reports.
+
+Attendance reports.
+
+Enrolment reports.
+
+Subject performance reports.
+
+Support PDF, Excel and CSV exports.
+
+Allow date, term, region, district and class filters.
+
+22. SECURITY AND DATA PROTECTION
+
+This application will contain sensitive student information.
+
+Implement:
+
+Firebase Authentication.
+
+Role-based access control.
+
+Server-side authorization.
+
+Firestore security rules.
+
+Secure school-level data isolation.
+
+Regional and district data restrictions.
+
+Password reset.
+
+Secure sessions.
+
+Audit logs.
+
+Data backups.
+
+Restricted file access.
+
+Secure report verification.
+
+Rate limiting where applicable.
+
+Protection against unauthorized data modification.
+
+Follow applicable Ghanaian data protection requirements, including the Data Protection Act, 2012 (Act 843).
+
+Protect children's information.
+
+Collect only information necessary for educational administration.
+
+Government oversight users must be verified and created through an authorized administrative process.
+
+The Minister and Regional Directors must not share accounts.
+
+Record all important actions:
+
+User login.
+
+Mark creation.
+
+Mark modification.
+
+Report approval.
+
+School approval.
+
+Student transfer.
+
+Promotion.
+
+Account permission changes.
+
+Data exports.
+
+23. DATABASE ARCHITECTURE
+
+Create a well-structured database.
+
+Required collections or equivalent relational entities:
+
+users
+
+roles
+
+permissions
+
+schools
+
+regions
+
+districts
+
+academicYears
+
+terms
+
+classes
+
+subjects
+
+teachers
+
+students
+
+parents
+
+studentGuardians
+
+teacherAssignments
+
+classEnrollments
+
+assessments
+
+assessmentComponents
+
+marks
+
+gradingScales
+
+attendance
+
+reportCards
+
+reportVersions
+
+promotions
+
+notifications
+
+schoolAnnouncements
+
+auditLogs
+
+institutionalAssets
+
+systemSettings
+
+Every school-specific record must include the relevant school ID.
+
+Where necessary, also include region ID, district ID, academic year ID and term ID.
+
+Design indexes for efficient national, regional, district and school reporting.
+
+Create server-side functions for important academic calculations and approval processes.
+
+24. USER INTERFACE AND NAVIGATION
+
+Create separate layouts for each user role.
+
+MAIN ADMIN NAVIGATION:
+
+Dashboard
+
+Schools
+
+Regions
+
+Districts
+
+Students
+
+Teachers
+
+Classes
+
+Subjects
+
+Academic Years
+
+Terms
+
+Marks
+
+Attendance
+
+Report Cards
+
+Analytics
+
+Reports
+
+Notifications
+
+User Management
+
+Audit Logs
+
+Settings
+
+REGIONAL NAVIGATION:
+
+Regional Dashboard
+
+Districts
+
+Schools
+
+Students Statistics
+
+Teacher Statistics
+
+Performance Analytics
+
+Attendance
+
+Reports
+
+SCHOOL NAVIGATION:
+
+School Dashboard
+
+Students
+
+Teachers
+
+Classes
+
+Subjects
+
+Marks Entry
+
+Attendance
+
+Rankings
+
+Report Cards
+
+Promotions
+
+Academic Analytics
+
+Settings
+
+TEACHER NAVIGATION:
+
+My Dashboard
+
+My Classes
+
+My Subjects
+
+My Students
+
+Marks Entry
+
+Attendance
+
+Remarks
+
+Report Cards
+
+Use side navigation on desktop and mobile navigation on smaller screens.
+
+All buttons, forms, filters and navigation items must work.
+
+Include loading states, empty states, success messages and clear error messages.
+
+25. IMPORTANT DEVELOPMENT REQUIREMENTS
+
+Build the application in a modular and scalable way.
+
+Do not use hard-coded dashboard statistics as real data.
+
+Use clearly labelled demonstration records only for initial testing.
+
+Provide a secure first-time super administrator setup process.
+
+Never create a publicly accessible administrator account or a hard-coded production password.
+
+Create proper database initialization and sample data scripts.
+
+Include an environment configuration guide.
+
+Implement responsive design and test the main workflows.
+
+Create meaningful error handling.
+
+Prevent duplicate school registrations and duplicate student records.
+
+Use transactions or appropriate server-side validation when saving marks and calculating positions.
+
+Ensure that changing a student's approved marks triggers the appropriate recalculation and approval workflow.
+
+Ensure that users cannot manipulate their own permissions.
+
+Do not allow school users to create Ministry, GES Headquarters or Regional Director accounts.
+
+Only authorized administrators should provision government oversight accounts.
+
+26. TESTING REQUIREMENTS
+
+Before declaring the project complete, test these workflows:
+
+TEST 1:
+Register a school in the Ashanti Region.
+
+TEST 2:
+Create a district and assign the school to that district.
+
+TEST 3:
+Create a school administrator account.
+
+TEST 4:
+Register a teacher.
+
+TEST 5:
+Create Primary 4 and JHS 2 classes.
+
+TEST 6:
+Register at least five demonstration students.
+
+TEST 7:
+Assign teachers and subjects.
+
+TEST 8:
+Enter marks for the five students.
+
+TEST 9:
+Calculate total marks, grades and class positions.
+
+TEST 10:
+Generate individual report cards.
+
+TEST 11:
+Generate combined PDF reports for the entire class.
+
+TEST 12:
+Create a Regional Director account for Ashanti.
+
+TEST 13:
+Confirm that the Regional Director can access the Ashanti school.
+
+TEST 14:
+Confirm that the Regional Director cannot access restricted records belonging to another region.
+
+TEST 15:
+Create an authorized national Ministry demonstration account.
+
+TEST 16:
+Confirm that the national dashboard can display aggregated data across all regions.
+
+TEST 17:
+Confirm that parents can only view their linked children's approved reports.
+
+TEST 18:
+Confirm that marks and report approval actions are recorded in audit logs.
+
+27. FINAL EXPECTATION
+
+I want a complete, professional Ghanaian national school academic management platform.
+
+The application must be suitable for real-world development, future institutional deployment and possible integration with authorized Ghana Education Service and Ministry of Education systems.
+
+Prioritize accuracy, security, usability and scalability.
+
+Do not stop after creating the dashboard.
+
+Build the actual pages, database structures, authentication, access controls, marks entry, automatic ranking engine, grading engine, attendance system, report card generator, analytics and government oversight dashboards.
+
+Start by creating the complete application architecture and a working application shell. Then implement and connect the modules progressively.
+
+If any external integration requires credentials, API access, official approval or institutional authorization, create a clear configuration interface and explain what is required rather than pretending the integration is active.
+
+At the end, provide:
+
+Complete application structure.
+
+Firebase configuration instructions.
+
+Database structure.
+
+Security rules.
+
+Deployment instructions.
+
+List of completed features.
+
+List of remaining integrations or approvals.
+
+Testing instructions.
+
+The final result must be a working, secure and professional Ghanaian education management platform, not merely a visual prototype.

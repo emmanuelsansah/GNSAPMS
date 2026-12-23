@@ -1,0 +1,6 @@
+{
+  "name": "GNSAPMS — Ghana National School Academic Performance Management System",
+  "description": "Multi-school academic performance management, marks entry, automated grading and ranking, attendance, promotions, A4 report card generation, and government oversight platform for Ghana's pre-tertiary education system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
